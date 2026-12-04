@@ -16,6 +16,13 @@ several times to map different ranges.
 The possible values of the optional *flags* are discussed further down on this page.
 The *amount* value is optional and assumed to be **1** if not given.
 
+UID and GID ranges are validated before the container is created. Container
+ranges must not overlap, host ranges must not overlap, and all IDs must fit in
+the 32-bit Linux ID space. Gaps between ranges are allowed. Rootful mappings
+must not cover host UID or GID 0, because doing so would map container root to
+host root. Rootless mappings use an intermediate user namespace, where ID 0 is
+the calling user rather than host root.
+
 The *from_uid* value is based upon the user running the command, either rootful or rootless users.
 
 * rootful user:  [*flags*]*container_uid*:*host_uid*[:*amount*]

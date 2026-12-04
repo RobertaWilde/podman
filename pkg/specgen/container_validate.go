@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"go.podman.io/podman/v6/libpod/define"
+	"go.podman.io/podman/v6/pkg/util"
 )
 
 var (
@@ -90,6 +91,9 @@ func (s *SpecGenerator) Validate() error {
 	// userns and idmappings conflict
 	if s.UserNS.IsPrivate() && s.IDMappings == nil {
 		return fmt.Errorf("IDMappings are required when not creating a User namespace: %w", ErrInvalidSpecConfig)
+	}
+	if err := util.ValidateIDMappingOptions(s.IDMappings); err != nil {
+		return fmt.Errorf("invalid ID mappings: %w", err)
 	}
 	if len(s.SeccompProfilePath) > 0 && len(s.SeccompProfile) > 0 {
 		return exclusiveOptions("SeccompProfilePath", "SeccompProfile")

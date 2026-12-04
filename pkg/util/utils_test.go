@@ -1,6 +1,7 @@
 package util
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -15,6 +16,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.podman.io/podman/v6/libpod/define"
+	idmapset "go.podman.io/podman/v6/pkg/idmap"
+	"go.podman.io/podman/v6/pkg/namespaces"
 	"go.podman.io/storage/pkg/idtools"
 	stypes "go.podman.io/storage/types"
 )
@@ -427,6 +430,58 @@ func TestParseAutoIDMapRelative(t *testing.T) {
 			Size:        1,
 		},
 	})
+}
+
+func TestParseIDMappingValidation(t *testing.T) {
+	tests := []struct {
+		name   string
+		uidMap []string
+		gidMap []string
+		err    string
+	}{
+		{
+			name:   "gaps are valid",
+			uidMap: []string{"0:1000:10", "20:2000:5"},
+			gidMap: []string{"0:1000:10", "20:2000:5"},
+		},
+		{
+			name:   "container overlap",
+			uidMap: []string{"0:1000:10", "5:2000:10"},
+			gidMap: []string{"0:1000:10", "20:2000:10"},
+			err:    "container range",
+		},
+		{
+			name:   "host overlap",
+			uidMap: []string{"0:1000:10", "10:1005:10"},
+			gidMap: []string{"0:1000:10", "20:2000:10"},
+			err:    "host range",
+		},
+		{
+			name:   "container out of bounds",
+			uidMap: []string{"4294967295:1000:2"},
+			gidMap: []string{"0:1000:10"},
+			err:    "container range",
+		},
+		{
+			name:   "host out of bounds",
+			uidMap: []string{"0:4294967295:2"},
+			gidMap: []string{"0:1000:10"},
+			err:    "host range",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := ParseIDMapping(namespaces.UsernsMode("private"), test.uidMap, test.gidMap, "", "")
+			if test.err == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			assert.True(t, errors.Is(err, idmapset.ErrInvalidMapping))
+			assert.Contains(t, err.Error(), test.err)
+		})
+	}
 }
 
 func TestFillIDMap(t *testing.T) {

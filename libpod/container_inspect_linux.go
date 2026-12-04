@@ -303,7 +303,7 @@ func (c *Container) platformInspectContainerHostConfig(ctrSpec *spec.Spec, hostC
 		}
 	}
 	hostConfig.UsernsMode = usernsMode
-	if c.config.IDMappings.UIDMap != nil && c.config.IDMappings.GIDMap != nil {
+	if len(c.config.IDMappings.UIDMap) > 0 || len(c.config.IDMappings.GIDMap) > 0 {
 		hostConfig.IDMappings = generateIDMappings(c.config.IDMappings)
 	}
 	// Devices

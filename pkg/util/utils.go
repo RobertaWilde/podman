@@ -25,6 +25,7 @@ import (
 	"go.podman.io/common/pkg/sysctl"
 	"go.podman.io/image/v5/types"
 	"go.podman.io/podman/v6/libpod/define"
+	idmapset "go.podman.io/podman/v6/pkg/idmap"
 	"go.podman.io/podman/v6/pkg/namespaces"
 	"go.podman.io/podman/v6/pkg/rootless"
 	"go.podman.io/podman/v6/pkg/signal"
@@ -974,6 +975,9 @@ func ParseIDMapping(mode namespaces.UsernsMode, uidMapSlice, gidMapSlice []strin
 			return nil, err
 		}
 		options.AutoUserNsOpts = *opts
+		if err := ValidateIDMappingOptions(&options); err != nil {
+			return nil, err
+		}
 		return &options, nil
 	}
 	if mode.IsKeepID() || mode.IsNoMap() {
@@ -1043,7 +1047,38 @@ func ParseIDMapping(mode namespaces.UsernsMode, uidMapSlice, gidMapSlice []strin
 	if len(options.GIDMap) > 0 {
 		options.HostGIDMapping = false
 	}
+	if err := ValidateIDMappingOptions(&options); err != nil {
+		return nil, err
+	}
 	return &options, nil
+}
+
+// ValidateIDMappingOptions validates the effective UID and GID mappings. Host
+// root is rejected for rootful mappings. For rootless Podman, host ID 0 is
+// the root of Podman's own user namespace and is therefore allowed.
+func ValidateIDMappingOptions(options *stypes.IDMappingOptions) error {
+	if options == nil {
+		return nil
+	}
+
+	policy := idmapset.Options{AllowCriticalHostIDs: rootless.IsRootless()}
+	if !options.HostUIDMapping {
+		if err := idmapset.ValidateWithOptions(options.UIDMap, idmapset.UID, &policy); err != nil {
+			return err
+		}
+	}
+	if !options.HostGIDMapping {
+		if err := idmapset.ValidateWithOptions(options.GIDMap, idmapset.GID, &policy); err != nil {
+			return err
+		}
+	}
+	if err := idmapset.ValidateWithOptions(options.AutoUserNsOpts.AdditionalUIDMappings, idmapset.UID, &policy); err != nil {
+		return err
+	}
+	if err := idmapset.ValidateWithOptions(options.AutoUserNsOpts.AdditionalGIDMappings, idmapset.GID, &policy); err != nil {
+		return err
+	}
+	return nil
 }
 
 // ParseInputTime takes the users input and to determine if it is valid and

@@ -762,6 +762,9 @@ func WithIDMappings(idmappings storage.IDMappingOptions) CtrCreateOption {
 		if ctr.valid {
 			return define.ErrCtrFinalized
 		}
+		if err := util.ValidateIDMappingOptions(&idmappings); err != nil {
+			return err
+		}
 
 		ctr.config.IDMappings = idmappings
 		return nil

@@ -233,6 +233,9 @@ func ParseIDMapping(mode namespaces.UsernsMode, uidMapSlice, gidMapSlice []strin
 			return nil, err
 		}
 		options.AutoUserNsOpts = *opts
+		if err := util.ValidateIDMappingOptions(&options); err != nil {
+			return nil, err
+		}
 		return &options, nil
 	}
 
@@ -289,6 +292,9 @@ func ParseIDMapping(mode namespaces.UsernsMode, uidMapSlice, gidMapSlice []strin
 	}
 	if len(options.GIDMap) > 0 {
 		options.HostGIDMapping = false
+	}
+	if err := util.ValidateIDMappingOptions(&options); err != nil {
+		return nil, err
 	}
 	return &options, nil
 }
