@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid69576",
+  "B": "/home/dev/feedback/uid69576",
+  "sha": "bf7b0288c23a6f998f9b34b894e59ea9f377a0a9",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "containers",
+    "repo": "podman",
+    "sha": "bf7b0288c23a6f998f9b34b894e59ea9f377a0a9"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "podman",
+    "cloneUrl": "https://github.com/RobertaWilde/podman.git"
+  },
+  "at": "2026-12-05T21:12:39.416Z"
+}

@@ -134,6 +134,11 @@ func addDevice(g *generate.Generator, device string) error {
 	if err != nil {
 		return fmt.Errorf("%s is not a valid device: %w", src, err)
 	}
+	// Vet the device's type and major/minor numbers against the
+	// allowlist table before the device is mounted into the container.
+	if err := defaultDeviceAllowList.Validate(dev); err != nil {
+		return err
+	}
 	if rootless.IsRootless() {
 		if err := fileutils.Exists(src); err != nil {
 			return err
